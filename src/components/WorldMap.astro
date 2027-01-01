@@ -1,0 +1,178 @@
+---
+import companies from "@/data/companies";
+import locations, { type Place } from "@/data/locations";
+import { worldGrid } from "@/data/worldGrid";
+
+const { step, west, north, rows } = worldGrid;
+const CELL = 10;
+
+const width = rows[0].length * CELL;
+const height = rows.length * CELL;
+
+const project = (lat: number, lng: number) => ({
+  x: ((lng - west) / step + 0.5) * CELL,
+  y: ((north - lat) / step + 0.5) * CELL,
+});
+
+// Zero-length segments with round caps draw every land dot in a single path
+const landPath = rows
+  .flatMap((row, r) =>
+    [...row].map((cell, c) =>
+      cell === "#" ? `M${(c + 0.5) * CELL} ${(r + 0.5) * CELL}h0` : ""
+    )
+  )
+  .join("");
+
+const namesByPlace = new Map<Place, string[]>();
+companies.forEach(({ name, location }) => {
+  if (!location) return;
+  if (!locations[location]) {
+    throw new Error(`"${name}" uses "${location}", which is not in locations.ts`);
+  }
+  namesByPlace.set(location, [...(namesByPlace.get(location) ?? []), name]);
+});
+
+const places = [...namesByPlace].map(([place, names]) => ({
+  place,
+  names,
+  ...project(locations[place].lat, locations[place].lng),
+}));
+---
+
+<div class="world-map relative">
+  <svg viewBox={`0 0 ${width} ${height}`} class="h-auto w-full" aria-hidden="true">
+    <path
+      d={landPath}
+      class="stroke-neutral-300 dark:stroke-neutral-700"
+      stroke-width="6"
+      stroke-linecap="round"
+      fill="none"></path>
+  </svg>
+
+  {
+    places.map(({ place, names, x, y }) => (
+      <div
+        class="marker"
+        style={`left: ${(x / width) * 100}%; top: ${(y / height) * 100}%`}
+      >
+        <button
+          type="button"
+          class="dot"
+          aria-label={`${place}: ${names.join(", ")}`}
+        />
+        <div
+          aria-hidden="true"
+          class:list={[
+            "tooltip rounded-md border border-neutral-200 bg-white px-3 py-2 shadow-md dark:border-neutral-700 dark:bg-neutral-900",
+            // Open towards the middle of the map so tooltips stay on screen
+            x < width * 0.3 ? "-left-3" : x > width * 0.7 ? "-right-3" : "left-0 -translate-x-1/2",
+            y < height / 2 ? "top-4" : "bottom-4",
+          ]}
+        >
+          <p class="font-semibold text-neutral-800 dark:text-neutral-100">{place}</p>
+          {names.map((name) => <p>{name}</p>)}
+        </div>
+      </div>
+    ))
+  }
+</div>
+
+<script>
+  // Markers sit close together on small screens, so the pointer picks the
+  // nearest one within reach instead of having to hit a dot exactly.
+  const REACH = 24;
+
+  document.querySelectorAll<HTMLElement>(".world-map").forEach((map) => {
+    const markers = [...map.querySelectorAll<HTMLElement>(".marker")];
+
+    const setActive = (active?: HTMLElement) =>
+      markers.forEach((m) => m.classList.toggle("is-active", m === active));
+
+    const nearest = (event: PointerEvent) => {
+      let best: HTMLElement | undefined;
+      let bestDistance = REACH;
+      markers.forEach((marker) => {
+        const { left, top } = marker.getBoundingClientRect();
+        const distance = Math.hypot(event.clientX - left, event.clientY - top);
+        if (distance < bestDistance) {
+          best = marker;
+          bestDistance = distance;
+        }
+      });
+      return best;
+    };
+
+    map.addEventListener("pointermove", (event) => {
+      if (event.pointerType === "mouse") setActive(nearest(event));
+    });
+    map.addEventListener("pointerleave", (event) => {
+      if (event.pointerType === "mouse") setActive();
+    });
+    map.addEventListener("click", (event) => {
+      // Keyboard "clicks" have no position; focus already handles those
+      if (event.detail > 0) setActive(nearest(event as PointerEvent));
+    });
+    document.addEventListener("click", (event) => {
+      if (!map.contains(event.target as Node)) setActive();
+    });
+
+    markers.forEach((marker) => {
+      const button = marker.querySelector("button");
+      button?.addEventListener("focus", () => {
+        if (button.matches(":focus-visible")) setActive(marker);
+      });
+      button?.addEventListener("blur", () => setActive());
+      button?.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") setActive();
+      });
+    });
+  });
+</script>
+
+<style>
+  .marker {
+    position: absolute;
+    width: 0;
+    height: 0;
+  }
+
+  .marker.is-active {
+    z-index: 10;
+  }
+
+  .dot {
+    position: absolute;
+    width: clamp(6px, 1.2vw, 10px);
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    border-radius: 9999px;
+    background: #f59e0b;
+    box-shadow: 0 0 0 clamp(3px, 0.7vw, 6px) rgb(245 158 11 / 0.25);
+    transition: box-shadow 200ms ease;
+  }
+
+  .is-active .dot {
+    box-shadow: 0 0 0 clamp(5px, 1.1vw, 9px) rgb(245 158 11 / 0.35);
+  }
+
+  .tooltip {
+    position: absolute;
+    width: max-content;
+    pointer-events: none;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 150ms ease;
+  }
+
+  .is-active .tooltip {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dot,
+    .tooltip {
+      transition: none;
+    }
+  }
+</style>

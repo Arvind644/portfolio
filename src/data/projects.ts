@@ -1,3 +1,5 @@
+import type { Place } from "./locations";
+
 export type Project = {
   title: string;
   techs: string[];
@@ -6,6 +8,8 @@ export type Project = {
   description?: string;
   screenshot?: string;
   hoverText?: string;
+  /** Where the project or client is based (not shown on the site) */
+  location?: Place;
 };
 
 const projects: Project[] = [
@@ -16,6 +20,7 @@ const projects: Project[] = [
     description: "A SaaS platform to turn your selfie into a professional photoshoot, in seconds.",
     screenshot: "/img/projects/shotly-landing-page.png",
     hoverText: "AI Headshot Generator",
+    location: "Hungary",
   },
   {
     title: "AI SaaS - Rechat",
@@ -24,6 +29,7 @@ const projects: Project[] = [
     description: "A SaaS platform to manage networking from all social media platforms in one place and get daily networking tasks to grow your network.",
     screenshot: "/img/projects/rechat-landing-page.png",
     hoverText: "AI-powered networking platform with social media integration",
+    location: "India",
   },
   {
     title: "AI SaaS - profilkep",
@@ -32,6 +38,7 @@ const projects: Project[] = [
     description: "Full-stack platform for generating professional profile pictures with credit system and payment integration.",
     screenshot: "/img/projects/profilkep-landing-page.png",
     hoverText: "Full-stack platform for generating professional profile pictures",
+    location: "Hungary",
   },
   {
     title: "AI Jewelry Stylist Kiosk (Won $500 USD and 2nd place in Hackathon)",
@@ -40,6 +47,7 @@ const projects: Project[] = [
     description: "An AI-powered jewelry recommendation system that analyzes user photos and generates personalized jewelry suggestions using advanced computer vision and celebrity style matching.",
     screenshot: "/img/projects/evol-jewels.png",
     hoverText: " Responsive virtual try-on web app for Evol Jewels that lets users try jewelry using only sliders and clicks.",
+    location: "India",
   },
   {
     title: "Ortelius (Open Source)",
@@ -47,6 +55,7 @@ const projects: Project[] = [
     link: "https://github.com/pulls?q=is%3Apr+author%3AArvind644+archived%3Afalse+is%3Aclosed+user%3Aortelius",
     screenshot: "/img/projects/ortelius.png",
     hoverText: "Open source contributions to microservice cataloging and management tools",
+    location: "New Mexico, USA",
   },
 ];
 

@@ -6,6 +6,7 @@ import SocialLinks from "@/components/SocialLinks.astro";
 import CompanyLogo from "@/components/CompanyLogo.astro";
 import Link from "@/components/shared/Link.astro";
 import TestimonialsCarousel from "@/components/TestimonialsCarousel.astro";
+import WorldMap from "@/components/WorldMap.astro";
 import TechStackRadar from "@/components/TechStackRadar.astro";
 import convertAsteriskToStrongTag from "@/utils/convertAsteriskToStrongTag";
 
@@ -83,6 +84,17 @@ import { PAGE_SEO } from "@/data/seo";
       </header>
 
       <TestimonialsCarousel />
+    </article>
+
+    <article class="flex flex-col gap-8">
+      <header>
+        <h3 class="text-3xl text-neutral-800 dark:text-neutral-100">Where they're from</h3>
+        <p class="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
+          Home bases of the companies I've worked with
+        </p>
+      </header>
+
+      <WorldMap />
     </article>
 
     <article class="flex flex-col gap-8">

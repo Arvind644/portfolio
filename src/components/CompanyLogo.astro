@@ -8,9 +8,10 @@ type Props = HTMLAttributes<"img"> & {
   website?: string;
   description?: string;
   categories?: string[];
+  location?: string;
 };
 
-const { name, logo, darkLogo, website, description, categories, ...props } = Astro.props;
+const { name, logo, darkLogo, website, description, categories, location, ...props } = Astro.props;
 ---
 
 {website ? (
