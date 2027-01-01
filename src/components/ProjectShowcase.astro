@@ -1,10 +1,18 @@
 ---
 import projects from "@/data/projects";
+
+// Projects with a case study open it; the rest go straight to the live site
+const items = projects.map((project) => ({
+  ...project,
+  target: project.caseStudy
+    ? { href: `/projects/${project.caseStudy}` }
+    : { href: project.link, target: "_blank", rel: "noreferrer" },
+}));
 ---
 
 <ul class="showcase flex flex-col gap-24 md:gap-32">
   {
-    projects.map(({ title, description, techs, link, screenshot }, i) => (
+    items.map(({ title, description, techs, link, screenshot, caseStudy, target }, i) => (
       <li
         class:list={[
           "project grid items-center gap-6 md:grid-cols-12 md:gap-12",
@@ -12,9 +20,7 @@ import projects from "@/data/projects";
         ]}
       >
         <a
-          href={link}
-          target="_blank"
-          rel="noreferrer"
+          {...target}
           tabindex="-1"
           aria-hidden="true"
           class:list={["stage md:col-span-7", { "md:order-2": i % 2 === 1 }]}
@@ -28,12 +34,18 @@ import projects from "@/data/projects";
         </a>
         <div class="md:col-span-5">
           <h3 class="font-display text-xl font-medium leading-snug text-neutral-50">
-            <a href={link} target="_blank" rel="noreferrer" class="hover:text-coral">
+            <a {...target} class="hover:text-coral">
               {title}
             </a>
           </h3>
           {description && <p class="mt-4 max-w-[48ch] leading-relaxed">{description}</p>}
           <p class="mt-4 text-sm text-neutral-400">{techs.join(", ")}</p>
+          {caseStudy && (
+            <p class="mt-5 flex flex-wrap gap-x-6 gap-y-2 font-semibold text-neutral-50">
+              <a {...target} class="underline decoration-coral underline-offset-4 hover:text-coral">Read the case study</a>
+              <a href={link} target="_blank" rel="noreferrer" class="hover:text-coral">Try it live</a>
+            </p>
+          )}
         </div>
       </li>
     ))

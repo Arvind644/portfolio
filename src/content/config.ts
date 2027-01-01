@@ -12,4 +12,17 @@ const postsCollection = defineCollection({
   }),
 });
 
-export const collections = { posts: postsCollection };
+// The file name is the address: shotly-ai.md becomes /projects/shotly-ai
+const caseStudiesCollection = defineCollection({
+  type: "content",
+  schema: z.object({
+    title: z.string(),
+    summary: z.string(),
+    results: z.array(z.object({ value: z.string(), label: z.string() })),
+  }),
+});
+
+export const collections = {
+  posts: postsCollection,
+  caseStudies: caseStudiesCollection,
+};

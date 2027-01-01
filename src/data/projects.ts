@@ -10,16 +10,19 @@ export type Project = {
   hoverText?: string;
   /** Where the project or client is based (not shown on the site) */
   location?: Place;
+  /** File name (without .md) of its write-up in content/caseStudies */
+  caseStudy?: string;
 };
 
 const projects: Project[] = [
     {
-    title: "AI SaaS - Shotly AI (300+ users)",
+    title: "AI SaaS - Shotly AI (1,000+ users)",
     techs: ["Next JS", "Tailwind CSS", "Supabase", "Drizzle", "fal AI"],
     link: "https://shotlyai.com/",
     description: "A SaaS platform to turn your selfie into a professional photoshoot, in seconds.",
     screenshot: "/img/projects/shotly-landing-page.png",
     hoverText: "AI Headshot Generator",
+    caseStudy: "shotly-ai",
     location: "Hungary",
   },
   {
@@ -47,6 +50,7 @@ const projects: Project[] = [
     description: "An AI-powered jewelry recommendation system that analyzes user photos and generates personalized jewelry suggestions using advanced computer vision and celebrity style matching.",
     screenshot: "/img/projects/evol-jewels.png",
     hoverText: " Responsive virtual try-on web app for Evol Jewels that lets users try jewelry using only sliders and clicks.",
+    caseStudy: "evol-jewels",
     location: "India",
   },
   {
