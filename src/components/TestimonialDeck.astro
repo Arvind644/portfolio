@@ -32,36 +32,39 @@ import testimonials from "@/data/testimonials";
 </div>
 
 <script>
-  document.querySelectorAll<HTMLElement>(".deck").forEach((deck) => {
-    const track = deck.querySelector<HTMLElement>(".track")!;
-    const cards = [...track.querySelectorAll<HTMLElement>(".card")];
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const offset = (card: HTMLElement) =>
-      card.offsetLeft + card.offsetWidth / 2 - track.scrollLeft - track.clientWidth / 2;
+  document.addEventListener("astro:page-load", () => {
+    document.querySelectorAll<HTMLElement>(".deck").forEach((deck) => {
+      const track = deck.querySelector<HTMLElement>(".track")!;
+      const cards = [...track.querySelectorAll<HTMLElement>(".card")];
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const offset = (card: HTMLElement) =>
+        card.offsetLeft + card.offsetWidth / 2 - track.scrollLeft - track.clientWidth / 2;
 
-    // Cards turn away and sink back the further they are from the middle
-    const pose = () => {
-      cards.forEach((card) => {
-        const d = Math.max(-1.5, Math.min(1.5, offset(card) / card.offsetWidth));
-        if (!reduced) {
-          card.style.transform = `perspective(1200px) translateX(${d * -9}%) translateZ(${Math.abs(d) * -190}px) rotateY(${d * -38}deg)`;
-        }
-        card.style.filter = `brightness(${1 - Math.min(1, Math.abs(d)) * 0.45})`;
-      });
-    };
-    track.addEventListener("scroll", () => requestAnimationFrame(pose), { passive: true });
-    addEventListener("resize", pose);
-    // Start on the second card, so there is one on either side
-    track.scrollLeft += offset(cards[1]);
-    pose();
+      // Cards turn away and sink back the further they are from the middle
+      const pose = () => {
+        cards.forEach((card) => {
+          const d = Math.max(-1.5, Math.min(1.5, offset(card) / card.offsetWidth));
+          if (!reduced) {
+            card.style.transform = `perspective(1200px) translateX(${d * -9}%) translateZ(${Math.abs(d) * -190}px) rotateY(${d * -38}deg)`;
+          }
+          card.style.filter = `brightness(${1 - Math.min(1, Math.abs(d)) * 0.45})`;
+        });
+      };
+      track.addEventListener("scroll", () => requestAnimationFrame(pose), { passive: true });
+      addEventListener("resize", pose);
+      document.addEventListener("astro:before-swap", () => removeEventListener("resize", pose), { once: true });
+      // Start on the second card, so there is one on either side
+      track.scrollLeft += offset(cards[1]);
+      pose();
 
-    deck.querySelectorAll<HTMLElement>("[data-step]").forEach((button) =>
-      button.addEventListener("click", () => {
-        const nearest = cards.reduce((a, b) => (Math.abs(offset(a)) < Math.abs(offset(b)) ? a : b));
-        const next = (cards.indexOf(nearest) + Number(button.dataset.step) + cards.length) % cards.length;
-        track.scrollBy({ left: offset(cards[next]), behavior: reduced ? "auto" : "smooth" });
-      })
-    );
+      deck.querySelectorAll<HTMLElement>("[data-step]").forEach((button) =>
+        button.addEventListener("click", () => {
+          const nearest = cards.reduce((a, b) => (Math.abs(offset(a)) < Math.abs(offset(b)) ? a : b));
+          const next = (cards.indexOf(nearest) + Number(button.dataset.step) + cards.length) % cards.length;
+          track.scrollBy({ left: offset(cards[next]), behavior: reduced ? "auto" : "smooth" });
+        })
+      );
+    });
   });
 </script>
 

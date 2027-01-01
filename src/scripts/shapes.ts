@@ -4,17 +4,26 @@ import { worldGrid } from "@/data/worldGrid";
  * Every shape is a list of [x, y, z, w] points, one per particle.
  * w picks the colour: 1 = accent, 0 = base, -1 = dimmed base.
  * Shapes fit in a radius of about 1, except text, which is 1 unit wide.
+ *
+ * Points on a path add two more numbers: how far along it they are, and how
+ * strongly they light up when a pulse passes. Pulses are 1 apart on the path.
  */
+export type Shape = { points: Float32Array; flow: Float32Array };
 export type LatLng = { lat: number; lng: number };
 
 const TAU = Math.PI * 2;
 const rand = (min = 0, max = 1) => min + Math.random() * (max - min);
 const pick = <T>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 
-const build = (count: number, point: (i: number) => number[]) => {
-  const out = new Float32Array(count * 4);
-  for (let i = 0; i < count; i++) out.set(point(i), i * 4);
-  return out;
+const build = (count: number, point: (i: number) => number[]): Shape => {
+  const points = new Float32Array(count * 4);
+  const flow = new Float32Array(count * 2);
+  for (let i = 0; i < count; i++) {
+    const values = point(i);
+    points.set(values.slice(0, 4), i * 4);
+    flow.set(values.slice(4, 6), i * 2);
+  }
+  return { points, flow };
 };
 
 export const onSphere = ({ lat, lng }: LatLng, r = 1) => {
@@ -100,6 +109,9 @@ export const infinity = (count: number) =>
       (1.35 * Math.sin(t) * Math.cos(t)) / d + Math.sin(a) * r,
       Math.sin(t) * 0.3 + Math.cos(a) * r,
       Math.cos(t) > 0 ? 1 : 0,
+      // Two pulses chase each other around the loop
+      (t / TAU) * 2,
+      1,
     ];
   });
 
@@ -112,21 +124,36 @@ export const network = (count: number) => {
       return [(l - 1.5) * 0.72, Math.sin(angle) * radius, Math.cos(angle) * radius];
     })
   );
-  const nodes = layers.flat();
+  const nodes = layers.flatMap((layer, l) => layer.map((node) => ({ node, l })));
+  const steps = layers.length - 1;
+  // Connections fire slightly out of step with each other
+  const delay = layers
+    .slice(1)
+    .map((next, l) => layers[l].map(() => next.map(() => rand(-0.05, 0.05))));
   return build(count, () => {
     if (Math.random() < 0.38) {
-      const [x, y, z] = pick(nodes);
+      const {
+        node: [x, y, z],
+        l,
+      } = pick(nodes);
       const [dx, dy, dz] = onSphere(
         { lat: (Math.asin(rand(-1, 1)) * 180) / Math.PI, lng: rand(0, 360) },
         0.075
       );
-      return [x + dx, y + dy, z + dz, 1];
+      return [x + dx, y + dy, z + dz, 1, l / steps, 1];
     }
     const l = Math.floor(rand(0, layers.length - 1));
-    const from = pick(layers[l]);
-    const to = pick(layers[l + 1]);
+    const a = Math.floor(rand(0, layers[l].length));
+    const b = Math.floor(rand(0, layers[l + 1].length));
+    const from = layers[l][a];
+    const to = layers[l + 1][b];
     const t = Math.random();
-    return [...from.map((v, k) => v + (to[k] - v) * t), -0.35];
+    return [
+      ...from.map((v, k) => v + (to[k] - v) * t),
+      -0.35,
+      (l + t) / steps + delay[l][a][b],
+      1,
+    ];
   });
 };
 
@@ -136,10 +163,34 @@ const isLand = ({ lat, lng }: LatLng) => {
   return row?.[Math.round((lng - west + 360) % 360 / step)] === "#";
 };
 
-export const globe = (count: number, places: LatLng[]) =>
-  build(count, (i) => {
-    if (places.length && i % 12 === 0) {
-      const { lat, lng } = pick(places);
+/** The shortest route over the globe, lifted off the surface in the middle */
+const arc = (from: LatLng, to: LatLng) => {
+  const a = onSphere(from);
+  const b = onSphere(to);
+  const angle = Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
+  const height = 0.06 + (0.13 * angle) / Math.PI;
+  return (t: number) => {
+    const lift = (1 + Math.sin(t * Math.PI) * height) / Math.sin(angle);
+    const p = Math.sin((1 - t) * angle) * lift;
+    const q = Math.sin(t * angle) * lift;
+    return a.map((v, k) => v * p + b[k] * q);
+  };
+};
+
+export const globe = (count: number, places: LatLng[], home: LatLng) => {
+  const pins = [home, ...places];
+  const arcs = places
+    .filter(({ lat, lng }) => lat !== home.lat || lng !== home.lng)
+    .map((to) => ({ at: arc(home, to), start: Math.random() }));
+
+  return build(count, (i) => {
+    if (arcs.length && i % 7 === 0) {
+      const { at, start } = pick(arcs);
+      const t = Math.random();
+      return [...at(t), 0.35, t + start, 1];
+    }
+    if (i % 12 === 0) {
+      const { lat, lng } = pick(pins);
       const spread = 1.9 * Math.sqrt(Math.random());
       const angle = rand(0, TAU);
       const stretch = Math.cos((lat * Math.PI) / 180);
@@ -161,6 +212,7 @@ export const globe = (count: number, places: LatLng[]) =>
     } while (wantLand && !isLand(point));
     return [...onSphere(point), wantLand ? 0 : -1];
   });
+};
 
 /** A wide floor; the shader makes it roll */
 export const wave = (count: number) =>

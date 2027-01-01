@@ -71,48 +71,53 @@ const places = companiesByPlace().map((entry) => ({
   // nearest one within reach instead of having to hit a dot exactly.
   const REACH = 24;
 
-  document.querySelectorAll<HTMLElement>(".world-map").forEach((map) => {
-    const markers = [...map.querySelectorAll<HTMLElement>(".marker")];
+  document.addEventListener("astro:page-load", () => {
+    const page = new AbortController();
+    document.addEventListener("astro:before-swap", () => page.abort(), { once: true });
 
-    const setActive = (active?: HTMLElement) =>
-      markers.forEach((m) => m.classList.toggle("is-active", m === active));
+    document.querySelectorAll<HTMLElement>(".world-map").forEach((map) => {
+      const markers = [...map.querySelectorAll<HTMLElement>(".marker")];
 
-    const nearest = (event: PointerEvent) => {
-      let best: HTMLElement | undefined;
-      let bestDistance = REACH;
+      const setActive = (active?: HTMLElement) =>
+        markers.forEach((m) => m.classList.toggle("is-active", m === active));
+
+      const nearest = (event: PointerEvent) => {
+        let best: HTMLElement | undefined;
+        let bestDistance = REACH;
+        markers.forEach((marker) => {
+          const { left, top } = marker.getBoundingClientRect();
+          const distance = Math.hypot(event.clientX - left, event.clientY - top);
+          if (distance < bestDistance) {
+            best = marker;
+            bestDistance = distance;
+          }
+        });
+        return best;
+      };
+
+      map.addEventListener("pointermove", (event) => {
+        if (event.pointerType === "mouse") setActive(nearest(event));
+      });
+      map.addEventListener("pointerleave", (event) => {
+        if (event.pointerType === "mouse") setActive();
+      });
+      map.addEventListener("click", (event) => {
+        // Keyboard "clicks" have no position; focus already handles those
+        if (event.detail > 0) setActive(nearest(event as PointerEvent));
+      });
+      document.addEventListener("click", (event) => {
+        if (!map.contains(event.target as Node)) setActive();
+      }, { signal: page.signal });
+
       markers.forEach((marker) => {
-        const { left, top } = marker.getBoundingClientRect();
-        const distance = Math.hypot(event.clientX - left, event.clientY - top);
-        if (distance < bestDistance) {
-          best = marker;
-          bestDistance = distance;
-        }
-      });
-      return best;
-    };
-
-    map.addEventListener("pointermove", (event) => {
-      if (event.pointerType === "mouse") setActive(nearest(event));
-    });
-    map.addEventListener("pointerleave", (event) => {
-      if (event.pointerType === "mouse") setActive();
-    });
-    map.addEventListener("click", (event) => {
-      // Keyboard "clicks" have no position; focus already handles those
-      if (event.detail > 0) setActive(nearest(event as PointerEvent));
-    });
-    document.addEventListener("click", (event) => {
-      if (!map.contains(event.target as Node)) setActive();
-    });
-
-    markers.forEach((marker) => {
-      const button = marker.querySelector("button");
-      button?.addEventListener("focus", () => {
-        if (button.matches(":focus-visible")) setActive(marker);
-      });
-      button?.addEventListener("blur", () => setActive());
-      button?.addEventListener("keydown", (event) => {
-        if (event.key === "Escape") setActive();
+        const button = marker.querySelector("button");
+        button?.addEventListener("focus", () => {
+          if (button.matches(":focus-visible")) setActive(marker);
+        });
+        button?.addEventListener("blur", () => setActive());
+        button?.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") setActive();
+        });
       });
     });
   });

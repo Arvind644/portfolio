@@ -26,6 +26,16 @@
   }
 }
 
+/* The particles keep moving while the text around them fades to the next page */
+::view-transition-old(scene) {
+  display: none;
+}
+
+::view-transition-new(scene) {
+  animation: none;
+  opacity: 1;
+}
+
 /* Shiki ships both themes; use its dark colours */
 .astro-code,
 .astro-code span {

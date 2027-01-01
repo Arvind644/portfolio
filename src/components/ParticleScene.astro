@@ -1,16 +1,36 @@
-<canvas id="scene" class="pointer-events-none fixed inset-0 z-0 h-screen w-screen" aria-hidden="true"></canvas>
+<canvas
+  id="scene"
+  class="pointer-events-none fixed inset-0 z-0 h-screen w-screen"
+  aria-hidden="true"
+  transition:persist="scene"
+  transition:name="scene"></canvas>
 
 <script>
-  const canvas = document.querySelector<HTMLCanvasElement>("#scene");
+  let started = false;
+  let status = "";
 
-  // three.js is loaded separately so the text never waits for it
-  if (canvas) {
+  const start = () => {
+    const canvas = document.querySelector<HTMLCanvasElement>("#scene");
+    if (started || !canvas || document.body.dataset.scene === "off") return;
+    started = true;
+
+    // three.js is loaded separately so the text never waits for it
     import("@/scripts/scene")
       .then(({ default: startScene }) => startScene(canvas))
-      .then(() => document.documentElement.classList.add("has-scene"))
+      .then(() => "has-scene")
       .catch((error) => {
         console.warn("3D scene unavailable, showing the flat version", error);
-        document.documentElement.classList.add("no-scene");
+        return "no-scene";
+      })
+      .then((result) => {
+        status = result;
+        document.documentElement.classList.add(status);
       });
-  }
+  };
+
+  // The canvas lives on between pages, but <html> gets new classes each time
+  document.addEventListener("astro:page-load", start);
+  document.addEventListener("astro:after-swap", () => {
+    if (status) document.documentElement.classList.add(status);
+  });
 </script>

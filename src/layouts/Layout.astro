@@ -10,7 +10,7 @@ import "@/styles/post.css";
 export type Props = HeadTags & {
   /** Full-width page that lays itself out, like the homepage */
   immersive?: boolean;
-  /** Set to false to leave out the 3D background */
+  /** Set to false to hide the 3D background, for pages people read */
   scene?: boolean;
 };
 
@@ -20,10 +20,12 @@ const { immersive = false, scene = true, ...headTags } = Astro.props;
 <!DOCTYPE html>
 <html lang="en" class="dark">
   <SEOTags {...headTags} />
-  <body class="min-h-screen overflow-x-clip font-sans bg-neutral-950 text-neutral-300">
-    {scene && <ParticleScene />}
+  <body data-scene={scene ? "on" : "off"} class="min-h-screen overflow-x-clip font-sans bg-neutral-950 text-neutral-300">
+    <ParticleScene />
     <Header />
     <div
+      transition:name="page"
+      transition:animate="fade"
       class:list={[
         "relative z-10",
         { "mx-auto max-w-[960px] px-5 pb-24 pt-32 md:px-10 md:pt-44": !immersive },

@@ -53,24 +53,26 @@ const items = projects.map((project) => ({
 </ul>
 
 <script>
-  // Panels stand at an angle and turn to face you as the pointer moves over them
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    document.querySelectorAll<HTMLElement>(".stage").forEach((stage) => {
-      const panel = stage.querySelector<HTMLElement>(".panel");
-      stage.addEventListener("pointermove", (e) => {
-        if (e.pointerType !== "mouse" || !panel) return;
-        const box = stage.getBoundingClientRect();
-        const x = (e.clientX - box.left) / box.width - 0.5;
-        const y = (e.clientY - box.top) / box.height - 0.5;
-        panel.style.setProperty("--ry", `${x * 14}deg`);
-        panel.style.setProperty("--rx", `${y * -10}deg`);
-        panel.style.setProperty("--lift", "50px");
+  document.addEventListener("astro:page-load", () => {
+    // Panels stand at an angle and turn to face you as the pointer moves over them
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      document.querySelectorAll<HTMLElement>(".stage").forEach((stage) => {
+        const panel = stage.querySelector<HTMLElement>(".panel");
+        stage.addEventListener("pointermove", (e) => {
+          if (e.pointerType !== "mouse" || !panel) return;
+          const box = stage.getBoundingClientRect();
+          const x = (e.clientX - box.left) / box.width - 0.5;
+          const y = (e.clientY - box.top) / box.height - 0.5;
+          panel.style.setProperty("--ry", `${x * 14}deg`);
+          panel.style.setProperty("--rx", `${y * -10}deg`);
+          panel.style.setProperty("--lift", "50px");
+        });
+        stage.addEventListener("pointerleave", () => {
+          ["--ry", "--rx", "--lift"].forEach((p) => panel?.style.removeProperty(p));
+        });
       });
-      stage.addEventListener("pointerleave", () => {
-        ["--ry", "--rx", "--lift"].forEach((p) => panel?.style.removeProperty(p));
-      });
-    });
-  }
+    }
+  });
 </script>
 
 <style>

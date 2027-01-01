@@ -14,6 +14,8 @@ import {
   WebGLRenderer,
   Euler,
 } from "three";
+import locations, { home } from "@/data/locations";
+import companiesByPlace from "@/utils/companiesByPlace";
 import * as shapes from "./shapes";
 
 type ShapeName = "name" | "stack" | "infinity" | "network" | "globe" | "wave" | "quote" | "hello";
@@ -45,14 +47,17 @@ uniform mat4 projectionMatrix, viewMatrix, uFromMatrix, uToMatrix;
 uniform vec3 uFromBase, uFromAccent, uToBase, uToAccent;
 uniform vec4 uLook; // alpha from/to, depth from/to
 uniform vec2 uWave, uPointer, uScale;
-uniform float uMix, uTime, uIntro, uSize, uPush;
+uniform float uMix, uTime, uIntro, uSize, uPush, uPulse, uFade;
 in vec4 position, aTo, aSeed;
+in vec2 aFlow, aToFlow;
 out vec4 vColor;
 
 vec3 roll(vec3 p, float amount) {
   p.y += amount * (sin(p.x * .8 + uTime * .5) * .35 + cos(p.z * 1.1 + p.x * .3 - uTime * .7) * .3);
   return p;
 }
+// A bright head with a fading tail, moving along the path
+float pulse(vec2 flow) { return flow.y * smoothstep(.72, 1., fract(flow.x - uTime * .32)); }
 vec3 tint(vec3 base, vec3 accent, float w) { return mix(base, accent, max(w, 0.)); }
 
 void main() {
@@ -80,11 +85,16 @@ void main() {
   float w = mix(position.w, aTo.w, m);
   float shade = mix(1. - mix(uLook.z, uLook.w, m), 1., smoothstep(-.9, 1.1, p.z));
   float alpha = mix(uLook.x, uLook.y, m) * shade * (1. + min(w, 0.) * .72);
-  vColor = vec4(mix(tint(uFromBase, uFromAccent, position.w), tint(uToBase, uToAccent, aTo.w), m), alpha * arrive);
+  vec3 colour = mix(tint(uFromBase, uFromAccent, position.w), tint(uToBase, uToAccent, aTo.w), m);
+
+  float glow = uPulse * mix(pulse(aFlow), pulse(aToFlow), m);
+  colour = mix(colour, mix(mix(uFromAccent, uToAccent, m), vec3(1.), .6), glow);
+  alpha = mix(alpha, mix(uLook.x, uLook.y, m) * shade, glow);
+  vColor = vec4(colour, alpha * arrive * uFade);
 
   vec4 view = viewMatrix * vec4(p, 1.);
   gl_Position = projectionMatrix * view;
-  gl_PointSize = uSize * mix(uScale.x, uScale.y, m) * (.65 + aSeed.y * .7 + max(w, 0.) * .25) / -view.z;
+  gl_PointSize = uSize * mix(uScale.x, uScale.y, m) * (.65 + aSeed.y * .7 + max(w, 0.) * .25 + glow * .7) / -view.z;
 }`;
 
 const fragmentShader = /* glsl */ `
@@ -119,40 +129,58 @@ export default async function startScene(canvas: HTMLCanvasElement) {
     new Promise((resolve) => setTimeout(resolve, 2500)),
   ]);
 
-  const placeButtons = [...document.querySelectorAll<HTMLElement>("[data-globe-place]")];
-  const places = placeButtons.map((el) => ({
-    lat: Number(el.dataset.lat),
-    lng: Number(el.dataset.lng),
-  }));
-
-  const makers: Record<ShapeName, () => Float32Array> = {
+  const makers: Record<ShapeName, () => shapes.Shape> = {
     name: () => shapes.text(count, "ARVIND", family),
     stack: () => shapes.stack(count),
     infinity: () => shapes.infinity(count),
     network: () => shapes.network(count),
-    globe: () => shapes.globe(count, places),
+    globe: () => shapes.globe(count, companiesByPlace(), locations[home]),
     wave: () => shapes.wave(count),
     quote: () => shapes.text(count, "“", family),
     hello: () => shapes.text(count, "SAY HI", family),
   };
 
-  const sections = [...document.querySelectorAll<HTMLElement>("[data-shape]")];
-  const stops = (sections.length ? sections : [document.body]).map((el) => {
-    const name = (el.dataset.shape ?? "wave") as ShapeName;
-    const { base, accent, alpha, depth, size = 1 } = LOOKS[name];
-    return {
-      el,
-      name,
-      side: el.dataset.side ?? "center",
-      points: new BufferAttribute(makers[name](), 4),
-      base: rgb(base),
-      accent: rgb(accent),
-      alpha,
-      depth,
-      size,
-    };
-  });
-  type Stop = (typeof stops)[number];
+  // Each shape is made the first time it's needed, then kept
+  const made = new Map<ShapeName, { points: BufferAttribute; flow: BufferAttribute }>();
+  const shapeOf = (name: ShapeName) => {
+    let shape = made.get(name);
+    if (!shape) {
+      const { points, flow } = makers[name]();
+      shape = { points: new BufferAttribute(points, 4), flow: new BufferAttribute(flow, 2) };
+      made.set(name, shape);
+    }
+    return shape;
+  };
+
+  type Stop = {
+    /** Missing once its page has been left */
+    el?: HTMLElement;
+    name: ShapeName;
+    side: string;
+    base: Vector3;
+    accent: Vector3;
+    alpha: number;
+    depth: number;
+    size: number;
+  };
+  const readStops = (): Stop[] => {
+    const sections = [...document.querySelectorAll<HTMLElement>("[data-shape]")];
+    return (sections.length ? sections : [document.body]).map((el) => {
+      const name = (el.dataset.shape ?? "wave") as ShapeName;
+      const { base, accent, alpha, depth, size = 1 } = LOOKS[name];
+      return {
+        el,
+        name,
+        side: el.dataset.side ?? "center",
+        base: rgb(base),
+        accent: rgb(accent),
+        alpha,
+        depth,
+        size,
+      };
+    });
+  };
+  let stops = readStops();
 
   const geometry = new BufferGeometry();
   geometry.setAttribute(
@@ -176,6 +204,8 @@ export default async function startScene(canvas: HTMLCanvasElement) {
     uIntro: { value: reduced ? 1 : 0 },
     uSize: { value: 1 },
     uPush: { value: 0 },
+    uPulse: { value: reduced ? 0 : 1 },
+    uFade: { value: 1 },
   };
   const points = new Points(
     geometry,
@@ -227,7 +257,9 @@ export default async function startScene(canvas: HTMLCanvasElement) {
 
   // Globe: spins slowly until a place is chosen or a marker is hovered
   const spin = { x: 0.35, y: 1.6 };
-  const label = document.querySelector<HTMLElement>("[data-globe-label]");
+  let label: HTMLElement | null = null;
+  let placeButtons: HTMLElement[] = [];
+  let places: shapes.LatLng[] = [];
   let chosen = -1;
   let hovered = -1;
   let shown = -1;
@@ -235,9 +267,19 @@ export default async function startScene(canvas: HTMLCanvasElement) {
     chosen = i;
     placeButtons.forEach((el, k) => el.setAttribute("aria-pressed", String(k === i)));
   };
-  placeButtons.forEach((el, i) => {
-    el.addEventListener("click", () => choose(chosen === i ? -1 : i));
-  });
+  const readPlaces = () => {
+    label = document.querySelector<HTMLElement>("[data-globe-label]");
+    placeButtons = [...document.querySelectorAll<HTMLElement>("[data-globe-place]")];
+    places = placeButtons.map((el) => ({
+      lat: Number(el.dataset.lat),
+      lng: Number(el.dataset.lng),
+    }));
+    chosen = hovered = shown = -1;
+    placeButtons.forEach((el, i) => {
+      el.addEventListener("click", () => choose(chosen === i ? -1 : i));
+    });
+  };
+  readPlaces();
 
   const position = new Vector3();
   const rotation = new Euler();
@@ -279,7 +321,7 @@ export default async function startScene(canvas: HTMLCanvasElement) {
         break;
       case "globe":
         rotation.set(spin.x, spin.y, 0);
-        scale.setScalar(r * (wide ? 1.12 : 1));
+        scale.setScalar(r * (wide ? 1.06 : 1));
         break;
     }
     quaternion.setFromEuler(rotation);
@@ -314,7 +356,7 @@ export default async function startScene(canvas: HTMLCanvasElement) {
       });
     }
 
-    const active = hovered >= 0 ? hovered : chosen;
+    const active = visible ? (hovered >= 0 ? hovered : chosen) : -1;
     const on = visible && active >= 0 && spots[active].front;
     label.classList.toggle("is-on", on);
     if (!on) return;
@@ -337,13 +379,14 @@ export default async function startScene(canvas: HTMLCanvasElement) {
   const progress = () => {
     let p = 0;
     for (let i = 1; i < stops.length; i++) {
-      p += clamp((innerHeight * 0.85 - stops[i].el.getBoundingClientRect().top) / (innerHeight * 0.7));
+      p += clamp((innerHeight * 0.85 - stops[i].el!.getBoundingClientRect().top) / (innerHeight * 0.7));
     }
     return p;
   };
 
   let current = progress();
-  let index = -1;
+  let shownFrom: Stop | undefined;
+  let shownTo: Stop | undefined;
   let last = performance.now();
   let time = 0;
   let frames = 0;
@@ -351,12 +394,48 @@ export default async function startScene(canvas: HTMLCanvasElement) {
 
   // On phones the text sits over the shape, so fade it once you read on
   const alphaOf = (stop: Stop) => {
-    if (wide || stop.name === "wave" || stop.name === "quote") return stop.alpha;
+    if (!stop.el || wide || stop.name === "wave" || stop.name === "quote") return stop.alpha;
     const read = clamp(-stop.el.getBoundingClientRect().top / (innerHeight * 0.4));
     return stop.alpha * lerp(1, 0.2, read);
   };
 
+  // Between pages: the last shape on screen turns into the new page's first
+  let pair = { from: stops[0], to: stops[0], mix: 0 };
+  let leaving = stops[0];
+  let swapping = false;
+  let carry: { from: Stop; to: Stop; t: number } | undefined;
+  let running = true;
+  const wanted = () => document.body.dataset.scene !== "off";
+
+  document.addEventListener("astro:before-swap", () => {
+    const near = pair.mix < 0.5 ? pair.from : pair.to;
+    leaving = { ...near, alpha: alphaOf(near), el: undefined };
+    swapping = true;
+  });
+  document.addEventListener("astro:after-swap", () => {
+    stops = readStops();
+    readPlaces();
+    current = Math.round(progress());
+    const to = stops[current];
+    const same = leaving.name === to.name && leaving.side === to.side;
+    carry = same || reduced ? undefined : { from: leaving, to, t: 0 };
+    swapping = false;
+    if (!running && wanted()) {
+      running = true;
+      last = performance.now();
+      requestAnimationFrame(frame);
+    }
+  });
+
   const frame = (now: number) => {
+    // Pages without a scene, like articles, fade it out and then stop it
+    const fadeTo = wanted() ? 1 : 0;
+    if (!fadeTo && u.uFade.value < 0.01) {
+      u.uFade.value = 0;
+      renderer.clear();
+      running = false;
+      return;
+    }
     requestAnimationFrame(frame);
     const delta = (now - last) / 1000;
     last = now;
@@ -383,15 +462,26 @@ export default async function startScene(canvas: HTMLCanvasElement) {
     }
     u.uTime.value = time;
 
-    const target = progress();
-    current = reduced ? Math.round(target) : lerp(current, target, ease(5));
-    const i = clamp(Math.floor(current + 1e-3), 0, Math.max(0, stops.length - 2));
-    const from = stops[i];
-    const to = stops[Math.min(i + 1, stops.length - 1)];
-    if (i !== index) {
-      index = i;
-      geometry.setAttribute("position", from.points);
-      geometry.setAttribute("aTo", to.points);
+    u.uFade.value = lerp(u.uFade.value, fadeTo, ease(6));
+
+    if (carry) {
+      carry.t = Math.min(1, carry.t + dt / 1.3);
+      pair = { from: carry.from, to: carry.to, mix: carry.t * carry.t * (3 - 2 * carry.t) };
+      if (carry.t === 1) carry = undefined;
+    } else if (!swapping) {
+      const target = progress();
+      current = reduced ? Math.round(target) : lerp(current, target, ease(5));
+      const i = clamp(Math.floor(current + 1e-3), 0, Math.max(0, stops.length - 2));
+      pair = { from: stops[i], to: stops[Math.min(i + 1, stops.length - 1)], mix: clamp(current - i) };
+    }
+    const { from, to, mix } = pair;
+    if (from !== shownFrom || to !== shownTo) {
+      shownFrom = from;
+      shownTo = to;
+      geometry.setAttribute("position", shapeOf(from.name).points);
+      geometry.setAttribute("aFlow", shapeOf(from.name).flow);
+      geometry.setAttribute("aTo", shapeOf(to.name).points);
+      geometry.setAttribute("aToFlow", shapeOf(to.name).flow);
       u.uFromBase.value = from.base;
       u.uFromAccent.value = from.accent;
       u.uToBase.value = to.base;
@@ -399,7 +489,6 @@ export default async function startScene(canvas: HTMLCanvasElement) {
       u.uScale.value.set(from.size, to.size);
       u.uWave.value.set(Number(from.name === "wave"), Number(to.name === "wave"));
     }
-    const mix = clamp(current - i);
     u.uMix.value = mix;
     u.uLook.value.set(alphaOf(from), alphaOf(to), from.depth, to.depth);
 
@@ -419,7 +508,7 @@ export default async function startScene(canvas: HTMLCanvasElement) {
 
     const near = mix < 0.5 ? from : to;
     const settled = mix < 0.15 || mix > 0.85;
-    const onGlobe = near.name === "globe" && settled;
+    const onGlobe = near.name === "globe" && settled && places.length > 0;
     updateLabel(
       onGlobe ? near : undefined,
       mix < 0.5 ? u.uFromMatrix.value : u.uToMatrix.value,
@@ -432,4 +521,15 @@ export default async function startScene(canvas: HTMLCanvasElement) {
     renderer.render(scene, camera);
   };
   requestAnimationFrame(frame);
+
+  // Make the other shapes while the page is idle, so scrolling never waits
+  const warm = () => {
+    const next = stops.find(({ name }) => !made.has(name));
+    if (!next) return;
+    shapeOf(next.name);
+    setTimeout(warm, 60);
+  };
+  const warmSoon = () => setTimeout(warm, 300);
+  warmSoon();
+  document.addEventListener("astro:after-swap", warmSoon);
 }

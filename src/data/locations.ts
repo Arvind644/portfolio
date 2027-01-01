@@ -21,4 +21,7 @@ const locations = {
 
 export type Place = keyof typeof locations;
 
+/** Where you work from; the globe draws an arc from here to each company */
+export const home: Place = "India";
+
 export default locations;
