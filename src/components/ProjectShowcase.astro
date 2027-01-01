@@ -1,0 +1,106 @@
+---
+import projects from "@/data/projects";
+---
+
+<ul class="showcase flex flex-col gap-24 md:gap-32">
+  {
+    projects.map(({ title, description, techs, link, screenshot }, i) => (
+      <li
+        class:list={[
+          "project grid items-center gap-6 md:grid-cols-12 md:gap-12",
+          { "is-flipped": i % 2 === 1 },
+        ]}
+      >
+        <a
+          href={link}
+          target="_blank"
+          rel="noreferrer"
+          tabindex="-1"
+          aria-hidden="true"
+          class:list={["stage md:col-span-7", { "md:order-2": i % 2 === 1 }]}
+        >
+          <img
+            src={screenshot}
+            alt=""
+            loading="lazy"
+            class="panel aspect-[16/10] w-full rounded-lg object-cover object-top"
+          />
+        </a>
+        <div class="md:col-span-5">
+          <h3 class="font-display text-xl font-medium leading-snug text-neutral-50">
+            <a href={link} target="_blank" rel="noreferrer" class="hover:text-coral">
+              {title}
+            </a>
+          </h3>
+          {description && <p class="mt-4 max-w-[48ch] leading-relaxed">{description}</p>}
+          <p class="mt-4 text-sm text-neutral-400">{techs.join(", ")}</p>
+        </div>
+      </li>
+    ))
+  }
+</ul>
+
+<script>
+  // Panels stand at an angle and turn to face you as the pointer moves over them
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.querySelectorAll<HTMLElement>(".stage").forEach((stage) => {
+      const panel = stage.querySelector<HTMLElement>(".panel");
+      stage.addEventListener("pointermove", (e) => {
+        if (e.pointerType !== "mouse" || !panel) return;
+        const box = stage.getBoundingClientRect();
+        const x = (e.clientX - box.left) / box.width - 0.5;
+        const y = (e.clientY - box.top) / box.height - 0.5;
+        panel.style.setProperty("--ry", `${x * 14}deg`);
+        panel.style.setProperty("--rx", `${y * -10}deg`);
+        panel.style.setProperty("--lift", "50px");
+      });
+      stage.addEventListener("pointerleave", () => {
+        ["--ry", "--rx", "--lift"].forEach((p) => panel?.style.removeProperty(p));
+      });
+    });
+  }
+</script>
+
+<style>
+  .stage {
+    display: block;
+    perspective: 1100px;
+  }
+
+  .panel {
+    transform: rotateY(var(--ry, 20deg)) rotateX(var(--rx, 5deg)) translateZ(var(--lift, 0));
+    transition: transform 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    box-shadow: 0 30px 60px rgb(4 7 20 / 0.55);
+  }
+
+  .is-flipped .panel {
+    transform: rotateY(var(--ry, -20deg)) rotateX(var(--rx, 5deg)) translateZ(var(--lift, 0));
+  }
+
+  @media (max-width: 767px) {
+    .panel {
+      --ry: 10deg;
+    }
+    .is-flipped .panel {
+      --ry: -10deg;
+    }
+  }
+
+  /* Panels swing up from the floor as they scroll in, where supported */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .stage {
+        animation: rise linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 40%;
+        transform-origin: 50% 100%;
+      }
+    }
+  }
+
+  @keyframes rise {
+    from {
+      transform: perspective(1100px) translateY(90px) rotateX(-38deg) scale(0.86);
+    }
+  }
+</style>

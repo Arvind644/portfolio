@@ -1,46 +1,35 @@
 ---
 import Header from "../components/Header.astro";
-import BlurCircle from "@/components/shared/BlurCircle.astro";
-import theme from "@/data/theme";
+import ParticleScene from "@/components/ParticleScene.astro";
 import SEOTags from "@/components/seo/SEOTags.astro";
 import type { HeadTags } from "@/utils/types/HeadTags";
 
 import "@/styles/tailwind.css";
 import "@/styles/post.css";
 
-export type Props = HeadTags;
+export type Props = HeadTags & {
+  /** Full-width page that lays itself out, like the homepage */
+  immersive?: boolean;
+  /** Set to false to leave out the 3D background */
+  scene?: boolean;
+};
 
-const headTags = Astro.props;
+const { immersive = false, scene = true, ...headTags } = Astro.props;
 ---
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
   <SEOTags {...headTags} />
-  <body
-    class="mx-auto flex min-h-screen max-w-[872px] flex-col gap-9 bg-neutral-50 px-10 py-8 text-sm text-neutral-600 dark:bg-neutral-950 dark:text-neutral-400 md:gap-20 md:py-16"
-  >
+  <body class="min-h-screen overflow-x-clip font-sans bg-neutral-950 text-neutral-300">
+    {scene && <ParticleScene />}
     <Header />
-    <BlurCircle position="top" color={theme.colors.blur.top} />
-    <BlurCircle position="bottom" color={theme.colors.blur.bottom} />
-    <slot />
+    <div
+      class:list={[
+        "relative z-10",
+        { "mx-auto max-w-[960px] px-5 pb-24 pt-32 md:px-10 md:pt-44": !immersive },
+      ]}
+    >
+      <slot />
+    </div>
   </body>
 </html>
-
-<script is:inline>
-  // Set initial theme on page load
-  const theme = (() => {
-    if (typeof localStorage !== 'undefined' && localStorage.getItem('theme')) {
-      return localStorage.getItem('theme');
-    }
-    if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      return 'dark';
-    }
-    return 'light';
-  })();
-
-  if (theme === 'dark') {
-    document.documentElement.classList.add('dark');
-  } else {
-    document.documentElement.classList.remove('dark');
-  }
-</script>

@@ -100,9 +100,8 @@ const ogImageUrl = openGraph.image.startsWith('http')
         { name: "generator", content: Astro.generator },
         { name: "author", content: SEO_CONFIG.author.name },
         { name: "keywords", content: allKeywords.join(", ") },
-        { name: "theme-color", content: "#0a0a0a", media: "(prefers-color-scheme: dark)" },
-        { name: "theme-color", content: "#fafafa", media: "(prefers-color-scheme: light)" },
-        { name: "color-scheme", content: "light dark" },
+        { name: "theme-color", content: "#0b1020" },
+        { name: "color-scheme", content: "dark" },
         { property: "og:locale", content: SEO_CONFIG.locale },
         { property: "og:site_name", content: SEO_CONFIG.siteName },
       ],
@@ -121,11 +120,22 @@ const ogImageUrl = openGraph.image.startsWith('http')
         preload: false,
         display: "swap",
         selector: "html",
-        name: "Open Sans",
+        name: "Figtree",
         fallback: "sans-serif",
-        cssVariable: "font-open-sans",
+        cssVariable: "font-body",
         googleFontsURL:
-          "https://fonts.googleapis.com/css2?family=Open+Sans&display=swap",
+          "https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&display=swap",
+      },
+      {
+        src: [],
+        preload: false,
+        display: "swap",
+        selector: "html",
+        name: "Unbounded",
+        fallback: "sans-serif",
+        cssVariable: "font-display",
+        googleFontsURL:
+          "https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&display=swap",
       },
     ]}
   />

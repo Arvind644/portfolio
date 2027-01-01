@@ -1,68 +1,37 @@
 ---
 import removeTrailingSlash from "@/utils/removeTrailingSlash";
-import presentation from "@/data/presentation";
-// import ThemeToggle from "./ThemeToggle.astro";
 
 const pathname = removeTrailingSlash(Astro.url.pathname);
+const links = [
+  { href: "/", label: "Home" },
+  { href: "/projects", label: "Projects" },
+  { href: "/tutorials", label: "Tutorials" },
+  { href: "/speaking", label: "Speaking" },
+];
 ---
 
-<header class="z-40 flex w-full flex-col gap-2 md:flex-row md:justify-between">
-  <a href={`mailto:${presentation.mail}`} class="text-neutral-600 hover:text-neutral-800 dark:hover:text-neutral-100 dark:text-neutral-400"
-    >{presentation.mail}</a
-  >
-
-  <nav role="navigation" class="flex items-center">
-    <ul role="list" class="flex flex-row gap-2 mr-4">
-      <li>
-        <a
-          href="/"
-          class:list={{
-            ["text-neutral-600 hover:text-neutral-800 dark:hover:text-neutral-100 dark:text-neutral-400"]: true,
-            ["text-neutral-800 dark:text-neutral-100"]: pathname === "/",
-          }}>Home</a
-        >
-      </li>
-      <li class="text-neutral-600 dark:text-neutral-400">/</li>
-      <li>
-        <a
-          href="/tutorials"
-          class:list={{
-            ["text-neutral-600 hover:text-neutral-800 dark:hover:text-neutral-100 dark:text-neutral-400"]: true,
-            ["text-neutral-800 dark:text-neutral-100"]: pathname === "/tutorials",
-          }}>Tutorials</a
-        >
-      </li>
-      <li class="text-neutral-600 dark:text-neutral-400">/</li>
-      <li>
-        <a
-          href="/projects"
-          class:list={{
-            ["text-neutral-600 hover:text-neutral-800 dark:hover:text-neutral-100 dark:text-neutral-400"]: true,
-            ["text-neutral-800 dark:text-neutral-100"]: pathname === "/projects",
-          }}>Projects</a
-        >
-      </li>
-      <li class="text-neutral-600 dark:text-neutral-400">/</li>
-      <li>
-        <a
-          href="/speaking"
-          class:list={{
-            ["text-neutral-600 hover:text-neutral-800 dark:hover:text-neutral-100 dark:text-neutral-400"]: true,
-            ["text-neutral-800 dark:text-neutral-100"]: pathname === "/speaking",
-          }}>Speaking</a
-        >
-      </li>
-      <!-- <li class="text-neutral-600 dark:text-neutral-400">/</li>
-      <li>
-        <a
-          href="/mvp"
-          class:list={{
-            ["text-neutral-600 hover:text-neutral-800 dark:hover:text-neutral-100 dark:text-neutral-400"]: true,
-            ["text-neutral-800 dark:text-neutral-100"]: pathname === "/mvp",
-          }}>MVP</a
-        >
-      </li> -->
+<header
+  class="fixed inset-x-0 top-0 z-40 flex items-center justify-between gap-4 bg-gradient-to-b from-neutral-950 via-neutral-950/80 to-transparent px-5 pb-8 pt-5 text-sm md:px-12"
+>
+  <a href="/" class="font-display font-medium text-neutral-50 hover:text-coral max-[359px]:hidden">Arvind</a>
+  <nav>
+    <ul role="list" class="flex gap-3 sm:gap-4 md:gap-8">
+      {
+        links.map(({ href, label }) => (
+          <li>
+            <a
+              href={href}
+              aria-current={pathname === href ? "page" : undefined}
+              class:list={[
+                "underline-offset-8 hover:text-neutral-50",
+                pathname === href ? "text-neutral-50 underline" : "text-neutral-300",
+              ]}
+            >
+              {label}
+            </a>
+          </li>
+        ))
+      }
     </ul>
-    <!-- <ThemeToggle /> -->
   </nav>
 </header>

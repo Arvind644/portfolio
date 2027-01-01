@@ -1,6 +1,5 @@
 ---
-import companies from "@/data/companies";
-import locations, { type Place } from "@/data/locations";
+import companiesByPlace from "@/utils/companiesByPlace";
 import { worldGrid } from "@/data/worldGrid";
 
 const { step, west, north, rows } = worldGrid;
@@ -23,19 +22,9 @@ const landPath = rows
   )
   .join("");
 
-const namesByPlace = new Map<Place, string[]>();
-companies.forEach(({ name, location }) => {
-  if (!location) return;
-  if (!locations[location]) {
-    throw new Error(`"${name}" uses "${location}", which is not in locations.ts`);
-  }
-  namesByPlace.set(location, [...(namesByPlace.get(location) ?? []), name]);
-});
-
-const places = [...namesByPlace].map(([place, names]) => ({
-  place,
-  names,
-  ...project(locations[place].lat, locations[place].lng),
+const places = companiesByPlace().map((entry) => ({
+  ...entry,
+  ...project(entry.lat, entry.lng),
 }));
 ---
 

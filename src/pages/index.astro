@@ -1,188 +1,229 @@
 ---
-import { Image } from "astro:assets"
-
 import Layout from "@/layouts/Layout.astro";
-import SocialLinks from "@/components/SocialLinks.astro";
 import CompanyLogo from "@/components/CompanyLogo.astro";
-import Link from "@/components/shared/Link.astro";
-import TestimonialsCarousel from "@/components/TestimonialsCarousel.astro";
+import ProjectShowcase from "@/components/ProjectShowcase.astro";
+import TestimonialDeck from "@/components/TestimonialDeck.astro";
 import WorldMap from "@/components/WorldMap.astro";
-import TechStackRadar from "@/components/TechStackRadar.astro";
-import convertAsteriskToStrongTag from "@/utils/convertAsteriskToStrongTag";
+import companiesByPlace from "@/utils/companiesByPlace";
 
 import presentation from "@/data/presentation";
 import companies from "@/data/companies";
+import skills from "@/data/techStack";
 import { PAGE_SEO } from "@/data/seo";
+
+const skillsFor = (...names: string[]) => skills.filter(({ name }) => names.includes(name));
+
+// Each chapter turns the particles into its own shape (see scripts/shapes.ts)
+const chapters = [
+  {
+    id: "full-stack",
+    shape: "stack",
+    side: "right",
+    title: "Full stack development",
+    skills: skillsFor("Frontend", "Backend", "Database"),
+  },
+  {
+    id: "devops",
+    shape: "infinity",
+    side: "left",
+    title: "DevOps",
+    skills: skillsFor("DevOps", "Cloud"),
+  },
+  {
+    id: "ai",
+    shape: "network",
+    side: "right",
+    title: "AI prototyping",
+    skills: skillsFor("AI"),
+  },
+];
+
+// Joined as a string so no stray spaces end up before the punctuation
+const specialties = new Intl.ListFormat("en-GB").format(
+  chapters.map(({ id, title }) => `<a class="chapter-link" href="#${id}">${title}</a>`)
+);
+
+const places = companiesByPlace();
 ---
 
-<Layout 
+<Layout
+  immersive
   title={PAGE_SEO.home.title}
   description={PAGE_SEO.home.description}
   keywords={PAGE_SEO.home.keywords}
 >
-  <main class="flex flex-col gap-20">
-    <article
-      class="flex flex-col gap-8 md:flex-row-reverse md:justify-end md:gap-12"
-    >
-      {
-        presentation.profile && (
-          <Image
-            src={presentation.profile}
-            class="w-1/4 self-center rounded-full"
-            alt="Your Profile"
-            width="200"
-            height="200"
-          />
-        )
-      }
-
-      <div class="flex flex-col gap-8">
-        <h1 class="text-3xl text-neutral-800 dark:text-neutral-100">
-          {presentation.title}
-        </h1>
-
-        <h2
-          class="w-auto max-w-[100ch] leading-6 text-neutral-700 dark:text-neutral-400"
-        >
-          I specialise in 3 things:
-          <button class="specialization-btn font-semibold text-neutral-900 dark:text-neutral-100 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer" data-category="fullstack">
-            Full stack development
-          </button>,
-          <button class="specialization-btn font-semibold text-neutral-900 dark:text-neutral-100 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer" data-category="devops">
-            DevOps
-          </button> &
-          <button class="specialization-btn font-semibold text-neutral-900 dark:text-neutral-100 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer" data-category="ai">
-            AI Prototyping
-          </button>
-        </h2>
-
-        <!-- <SocialLinks /> -->
-      </div>
-    </article>
-
-    <article class="flex flex-col gap-8">
-      <header>
-        <h3 class="text-3xl text-neutral-800 dark:text-neutral-100">Firms I worked for</h3>
-      </header>
-
-      {companies.length === 0 && <p>No companies to show yet.</p>}
-
-      <section class="grid grid-cols-2 gap-8 md:grid-cols-3 lg:grid-cols-6">
-        {
-          companies.length !== 0 &&
-            companies.map((company) => <CompanyLogo {...company} />)
-        }
-      </section>
-    </article>
-
-    <article class="flex flex-col gap-8">
-      <header>
-        <h3 class="text-3xl text-neutral-800 dark:text-neutral-100">What they say</h3>
-        <p class="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
-          Testimonials from ex-clients and colleagues
-        </p>
-      </header>
-
-      <TestimonialsCarousel />
-    </article>
-
-    <article class="flex flex-col gap-8">
-      <header>
-        <h3 class="text-3xl text-neutral-800 dark:text-neutral-100">Where they're from</h3>
-        <p class="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
-          Home bases of the companies I've worked with
-        </p>
-      </header>
-
-      <WorldMap />
-    </article>
-
-    <article class="flex flex-col gap-8">
-      <header>
-        <h3 class="text-3xl text-neutral-800 dark:text-neutral-100">Tech Stack</h3>
-        <p class="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
-          My expertise across different technology domains
-        </p>
-      </header>
-
-      <TechStackRadar />
-    </article>
-
-    <article class="flex flex-col gap-8">
-      <header class="flex w-full flex-row justify-between gap-2">
-        <h3 class="text-3xl text-neutral-800 dark:text-neutral-100">Get in touch</h3>
-      </header>
-      <p>
-        <Link
-          href="https://cal.com/arvind-singharpuria"
-          label="Schedule a call"
-          isUnderline={true}
-          class="font-semibold"
-        /> or follow me via my social links.
+  <main class="text-base">
+    <section data-shape="name" class="wrap flex min-h-[100svh] flex-col justify-end pb-14 md:pb-20">
+      <h1 class="text-2xl font-medium text-neutral-50 md:text-4xl">{presentation.title}</h1>
+      <p class="mt-4 max-w-[46ch] text-lg leading-relaxed">
+        I specialise in <Fragment set:html={specialties} />.
       </p>
+      <p class="mt-8">
+        <a href="https://cal.com/arvind-singharpuria" target="_blank" rel="noreferrer" class="cta">Schedule a call</a>
+      </p>
+    </section>
 
-      <SocialLinks />
-    </article>
+    {
+      chapters.map(({ id, shape, side, title, skills }) => (
+        <section
+          id={id}
+          data-shape={shape}
+          data-side={side}
+          class="wrap flex min-h-[115svh] flex-col justify-end pb-24 md:justify-center md:pb-0"
+        >
+          <div class:list={["md:w-[44%]", { "md:ml-auto": side === "left" }]}>
+            <h2 class="text-3xl font-medium leading-tight text-neutral-50 md:text-5xl">{title}</h2>
+            <dl class="mt-8 flex flex-col gap-5">
+              {skills.map(({ name, subSkills }) => (
+                <div>
+                  <dt class:list={["font-semibold text-neutral-50", { "sr-only": title.startsWith(name) }]}>{name}</dt>
+                  <dd class="mt-1 leading-relaxed">{subSkills.join(", ")}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+      ))
+    }
+
+    <section data-shape="globe" data-side="right" class="wrap pb-32 pt-[52svh] md:min-h-[130svh] md:pt-[24svh]">
+      <div class="md:w-[46%]">
+        <h2 class="text-3xl font-medium leading-tight text-neutral-50 md:text-5xl">Firms I worked for</h2>
+        <p class="globe-only mt-5 leading-relaxed">Pick a place to turn the globe and see who's there.</p>
+        <ul class="globe-only mt-6 flex flex-wrap gap-2">
+          {
+            places.map(({ place, names, lat, lng }) => (
+              <li>
+                <button
+                  type="button"
+                  class="place"
+                  data-globe-place={place}
+                  data-lat={lat}
+                  data-lng={lng}
+                  data-names={names.join("|")}
+                  aria-label={`${place}: ${names.join(", ")}`}
+                  aria-pressed="false"
+                >
+                  {place}
+                </button>
+              </li>
+            ))
+          }
+        </ul>
+        <div class="flat-only mt-8"><WorldMap /></div>
+        <div class="mt-12 grid grid-cols-3 gap-x-6 gap-y-8">
+          {companies.map((company) => <CompanyLogo {...company} />)}
+        </div>
+      </div>
+    </section>
+
+    <section data-shape="wave" class="wrap py-32">
+      <h2 class="mb-16 text-3xl font-medium leading-tight text-neutral-50 md:mb-24 md:text-5xl">Things I've built</h2>
+      <ProjectShowcase />
+    </section>
+
+    <section data-shape="quote" class="flex min-h-[100svh] flex-col justify-center overflow-hidden pb-10 pt-24">
+      <h2 class="wrap mb-2 w-full text-3xl font-medium leading-tight text-neutral-50 md:text-5xl">What they say</h2>
+      <TestimonialDeck />
+    </section>
+
+    <section data-shape="hello" class="wrap flex min-h-[100svh] flex-col justify-end pb-14 md:pb-20">
+      <h2 class="text-2xl font-medium text-neutral-50 md:text-4xl">Get in touch</h2>
+      <p class="mt-8">
+        <a href="https://cal.com/arvind-singharpuria" target="_blank" rel="noreferrer" class="cta">Schedule a call</a>
+      </p>
+      <ul class="mt-8 flex flex-wrap gap-x-8 gap-y-3">
+        <li><a class="hover:text-neutral-50" href={`mailto:${presentation.mail}`}>{presentation.mail}</a></li>
+        {
+          presentation.socials.map(({ label, link }) => (
+            <li><a class="hover:text-neutral-50" href={link} target="_blank" rel="noreferrer">{label}</a></li>
+          ))
+        }
+      </ul>
+    </section>
   </main>
+
+  <div data-globe-label class="globe-label" aria-hidden="true"></div>
 </Layout>
 
-<script>
-  let activeCategory: string | null = null;
-
-  // Handle specialization button clicks
-  document.querySelectorAll('.specialization-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const category = btn.getAttribute('data-category');
-
-      // Toggle category
-      if (activeCategory === category) {
-        activeCategory = null;
-        resetHighlight();
-      } else {
-        activeCategory = category;
-        highlightCategory(category);
-      }
-    });
-
-    // Handle hover effects
-    btn.addEventListener('mouseenter', () => {
-      if (!activeCategory) {
-        const category = btn.getAttribute('data-category');
-        highlightCategory(category);
-      }
-    });
-
-    btn.addEventListener('mouseleave', () => {
-      if (!activeCategory) {
-        resetHighlight();
-      }
-    });
-  });
-
-  function highlightCategory(category: string | null) {
-    const allLogos = document.querySelectorAll('.company-logo');
-
-    allLogos.forEach(logo => {
-      const categories = logo.getAttribute('data-categories')?.split(',') || [];
-
-      if (category && categories.includes(category)) {
-        // Highlight matching logos
-        logo.classList.remove('opacity-30', 'blur-sm');
-        logo.classList.add('opacity-100', 'scale-110');
-      } else {
-        // Blur non-matching logos
-        logo.classList.remove('opacity-100', 'scale-110');
-        logo.classList.add('opacity-30', 'blur-sm');
-      }
-    });
+<style is:global>
+  .wrap {
+    width: 100%;
+    max-width: 1280px;
+    margin-inline: auto;
+    padding-inline: clamp(20px, 5vw, 64px);
   }
 
-  function resetHighlight() {
-    const allLogos = document.querySelectorAll('.company-logo');
-
-    allLogos.forEach(logo => {
-      logo.classList.remove('opacity-30', 'blur-sm', 'scale-110');
-      logo.classList.add('opacity-100');
-    });
+  .chapter-link {
+    color: #f4f6fd;
+    text-decoration: underline #ff7a4d;
+    text-underline-offset: 4px;
   }
-</script>
+
+  .chapter-link:hover {
+    color: #ff7a4d;
+  }
+
+  .cta {
+    display: inline-block;
+    border-radius: 9999px;
+    background: #ff7a4d;
+    padding: 0.85rem 1.6rem;
+    font-weight: 600;
+    color: #0b1020;
+    transition: background 200ms ease;
+  }
+
+  .cta:hover {
+    background: #ffe3c2;
+  }
+
+  .place {
+    border-radius: 9999px;
+    background: #212a48;
+    padding: 0.55rem 1rem;
+    font-size: 0.875rem;
+    color: #e6eaf7;
+    transition: background 200ms ease;
+  }
+
+  .place:hover {
+    background: #35406a;
+  }
+
+  .place[aria-pressed="true"] {
+    background: #ff7a4d;
+    color: #0b1020;
+  }
+
+  .globe-label {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    border-radius: 8px;
+    background: #f4f6fd;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.875rem;
+    color: #212a48;
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  .globe-label.is-on {
+    visibility: visible;
+  }
+
+  /* The flat map stands in when WebGL isn't available */
+  .flat-only,
+  .no-scene .globe-only {
+    display: none;
+  }
+
+  .no-scene .flat-only {
+    display: block;
+  }
+</style>

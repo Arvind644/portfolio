@@ -1,0 +1,103 @@
+---
+import testimonials from "@/data/testimonials";
+---
+
+<div class="deck">
+  <div class="track" tabindex="0" role="region" aria-label="Testimonials, scroll sideways">
+    {
+      testimonials.map(({ name, role, company, avatar, content, linkedinUrl }) => (
+        <figure class="card flex flex-col gap-6 rounded-xl bg-neutral-900 p-6">
+          <blockquote class="whitespace-pre-line text-[0.9375rem] leading-relaxed text-neutral-200">
+            {content}
+          </blockquote>
+          <figcaption class="flex items-center gap-4">
+            <img src={avatar} alt="" width="48" height="48" loading="lazy" class="h-12 w-12 rounded-full object-cover" />
+            <div>
+              <a href={linkedinUrl} target="_blank" rel="noopener noreferrer" class="font-semibold text-neutral-50 hover:text-coral">
+                {name}
+              </a>
+              <p class="text-sm text-neutral-400">
+                {role}, {company}
+              </p>
+            </div>
+          </figcaption>
+        </figure>
+      ))
+    }
+  </div>
+  <div class="mt-4 flex justify-center gap-3">
+    <button type="button" class="step" data-step="-1" aria-label="Previous testimonial">←</button>
+    <button type="button" class="step" data-step="1" aria-label="Next testimonial">→</button>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>(".deck").forEach((deck) => {
+    const track = deck.querySelector<HTMLElement>(".track")!;
+    const cards = [...track.querySelectorAll<HTMLElement>(".card")];
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const offset = (card: HTMLElement) =>
+      card.offsetLeft + card.offsetWidth / 2 - track.scrollLeft - track.clientWidth / 2;
+
+    // Cards turn away and sink back the further they are from the middle
+    const pose = () => {
+      cards.forEach((card) => {
+        const d = Math.max(-1.5, Math.min(1.5, offset(card) / card.offsetWidth));
+        if (!reduced) {
+          card.style.transform = `perspective(1200px) translateX(${d * -9}%) translateZ(${Math.abs(d) * -190}px) rotateY(${d * -38}deg)`;
+        }
+        card.style.filter = `brightness(${1 - Math.min(1, Math.abs(d)) * 0.45})`;
+      });
+    };
+    track.addEventListener("scroll", () => requestAnimationFrame(pose), { passive: true });
+    addEventListener("resize", pose);
+    // Start on the second card, so there is one on either side
+    track.scrollLeft += offset(cards[1]);
+    pose();
+
+    deck.querySelectorAll<HTMLElement>("[data-step]").forEach((button) =>
+      button.addEventListener("click", () => {
+        const nearest = cards.reduce((a, b) => (Math.abs(offset(a)) < Math.abs(offset(b)) ? a : b));
+        const next = (cards.indexOf(nearest) + Number(button.dataset.step) + cards.length) % cards.length;
+        track.scrollBy({ left: offset(cards[next]), behavior: reduced ? "auto" : "smooth" });
+      })
+    );
+  });
+</script>
+
+<style>
+  .track {
+    --card: min(520px, 84vw);
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    overflow-x: auto;
+    padding: 24px calc(50% - var(--card) / 2);
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .card {
+    flex: 0 0 var(--card);
+    scroll-snap-align: center;
+  }
+
+  .step {
+    width: 48px;
+    height: 48px;
+    border-radius: 9999px;
+    font-size: 1.25rem;
+    color: #f4f6fd;
+    background: #26304f;
+    transition: background 200ms ease;
+  }
+
+  .step:hover {
+    background: #3a4670;
+  }
+</style>

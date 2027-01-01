@@ -1,0 +1,16 @@
+<canvas id="scene" class="pointer-events-none fixed inset-0 z-0 h-screen w-screen" aria-hidden="true"></canvas>
+
+<script>
+  const canvas = document.querySelector<HTMLCanvasElement>("#scene");
+
+  // three.js is loaded separately so the text never waits for it
+  if (canvas) {
+    import("@/scripts/scene")
+      .then(({ default: startScene }) => startScene(canvas))
+      .then(() => document.documentElement.classList.add("has-scene"))
+      .catch((error) => {
+        console.warn("3D scene unavailable, showing the flat version", error);
+        document.documentElement.classList.add("no-scene");
+      });
+  }
+</script>
