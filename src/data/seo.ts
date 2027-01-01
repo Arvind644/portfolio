@@ -76,10 +76,10 @@ export const PAGE_SEO = {
     description: "Technical tutorials and blog posts on DevOps, cloud computing, containerization, and modern software development practices.",
     keywords: ["tutorials", "blog", "DevOps tutorials", "cloud computing", "technical articles"],
   },
-  mvp: {
-    title: "MVP Development Services | Fast, Beautiful, High-Quality",
-    description: "We build fast, beautiful, and high-quality MVPs. Turn your vision into reality with expert full stack development, modern UI/UX, and reliable deployment.",
-    keywords: ["MVP development", "startup development", "product development", "SaaS development", "web app development"],
+  services: {
+    title: "Product Development Services | Fast, Beautiful, High-Quality",
+    description: "We build fast, beautiful, and high-quality products. Turn your vision into reality with expert full stack development, modern UI/UX, and reliable deployment.",
+    keywords: ["product development", "3D landing page", "MVP development", "startup development", "SaaS development", "web app development"],
   },
 } as const;
 
@@ -159,9 +159,9 @@ export function getServiceSchema(siteUrl: string) {
   return {
     "@context": "https://schema.org",
     "@type": "ProfessionalService",
-    name: "MVP Development Services by Arvind Singharpuria",
-    description: "We build fast, beautiful, and high-quality MVPs. Expert full stack development with modern UI/UX and reliable deployment.",
-    url: `${siteUrl}/mvp`,
+    name: "Product Development Services by Arvind Singharpuria",
+    description: "We build fast, beautiful, and high-quality products. Expert full stack development with modern UI/UX and reliable deployment.",
+    url: `${siteUrl}/services`,
     provider: {
       "@type": "Person",
       name: SEO_CONFIG.author.name,
@@ -169,14 +169,14 @@ export function getServiceSchema(siteUrl: string) {
     areaServed: "Worldwide",
     hasOfferCatalog: {
       "@type": "OfferCatalog",
-      name: "MVP Development Services",
+      name: "Product Development Services",
       itemListElement: [
         {
           "@type": "Offer",
           itemOffered: {
             "@type": "Service",
-            name: "Landing Page Development",
-            description: "Responsive design with modern UI/UX, contact forms, SEO optimization, and deployment included.",
+            name: "3D Landing Page Development",
+            description: "Highly responsive 3D landing page with interactive animations, contact forms, SEO optimization, and deployment included.",
           },
           price: "1000",
           priceCurrency: "USD",
@@ -185,7 +185,7 @@ export function getServiceSchema(siteUrl: string) {
           "@type": "Offer",
           itemOffered: {
             "@type": "Service",
-            name: "MVP Development",
+            name: "Product Development",
             description: "3-5 core features, custom UI/UX design, payment integration, user authentication, and CI/CD deployment.",
           },
           price: "5000",

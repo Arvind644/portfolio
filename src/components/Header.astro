@@ -5,20 +5,21 @@ const pathname = removeTrailingSlash(Astro.url.pathname);
 const links = [
   { href: "/", label: "Home" },
   { href: "/projects", label: "Projects" },
+  { href: "/services", label: "Services" },
   { href: "/tutorials", label: "Tutorials" },
   { href: "/speaking", label: "Speaking" },
 ];
 ---
 
 <header
-  class="fixed inset-x-0 top-0 z-40 flex items-center justify-between gap-4 bg-gradient-to-b from-neutral-950 via-neutral-950/80 to-transparent px-5 pb-8 pt-5 text-sm md:px-12"
+  class="fixed inset-x-0 top-0 z-40 flex items-center justify-between gap-2 bg-gradient-to-b from-neutral-950 via-neutral-950/80 to-transparent px-5 pb-8 pt-5 text-sm max-[359px]:px-4 max-[359px]:text-xs md:px-12"
 >
-  <a href="/" class="font-display font-medium text-neutral-50 hover:text-coral max-[359px]:hidden">Arvind</a>
+  <a href="/" class="font-display font-medium text-neutral-50 hover:text-coral">Arvind</a>
   <nav>
     <ul role="list" class="flex gap-3 sm:gap-4 md:gap-8">
       {
         links.map(({ href, label }) => (
-          <li>
+          <li class:list={{ "max-sm:hidden": href === "/" }}>
             <a
               href={href}
               aria-current={pathname === href ? "page" : undefined}

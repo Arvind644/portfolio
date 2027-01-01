@@ -11,6 +11,9 @@ import vercel from '@astrojs/vercel/static';
 export default defineConfig({
   integrations: [tailwind(), sitemap(), robotsTxt()],
   site: SITE_URL,
+  redirects: {
+    "/mvp": "/services",
+  },
   markdown: {
     syntaxHighlight: "shiki",
     shikiConfig: {
